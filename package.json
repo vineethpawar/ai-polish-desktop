@@ -1,0 +1,45 @@
+{
+  "name": "ai-polish-desktop",
+  "version": "0.0.1",
+  "description": "AI Polish: a desktop app for AI-driven design system polish. Pick a project, paste your Anthropic key, hand the agent a Figma frame. Every Write or Edit is held for Apply / Reject review.",
+  "private": true,
+  "main": ".webpack/main",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vineethpawar/ai-polish-desktop.git"
+  },
+  "license": "MIT",
+  "scripts": {
+    "start": "electron-forge start",
+    "package": "electron-forge package",
+    "make": "electron-forge make",
+    "check-types": "tsc --noEmit -p tsconfig.main.json && tsc --noEmit -p tsconfig.renderer.json",
+    "clean": "rm -rf .webpack out .turbo"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.0",
+    "dotenv": "^16.4.5",
+    "js-yaml": "^4.1.0",
+    "zod": "^4.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "^7.5.0",
+    "@electron-forge/maker-deb": "^7.5.0",
+    "@electron-forge/maker-dmg": "^7.5.0",
+    "@electron-forge/maker-squirrel": "^7.5.0",
+    "@electron-forge/maker-zip": "^7.5.0",
+    "@electron-forge/plugin-webpack": "^7.5.0",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "css-loader": "^7.1.2",
+    "electron": "^33.0.0",
+    "style-loader": "^4.0.0",
+    "ts-loader": "^9.5.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.6.0"
+  }
+}
