@@ -1,0 +1,88 @@
+name: build mac
+
+# Builds the macOS app and uploads the DMG + ZIP as workflow artifacts.
+#
+# Triggers:
+#   - manual via the Actions tab (workflow_dispatch)
+#   - push of a tag like `v*` so we can cut tagged releases
+#   - push to main that touches src/ or forge config
+#
+# Code signing + notarization are intentionally skipped here. The DMG produced
+# is unsigned; macOS will require `xattr -d com.apple.quarantine ...` (or a
+# manual right-click + Open the first time) until we add a Developer ID cert.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'forge.config.cjs'
+      - 'webpack.*.config.cjs'
+      - 'tsconfig.*.json'
+      - '.github/workflows/build-mac.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Build (electron-forge make)
+        env:
+          # Skip code signing + notarization (no Developer ID in CI yet).
+          SKIP_CODE_SIGNING: 'true'
+          SKIP_NOTARIZATION: 'true'
+        run: npx electron-forge make --platform=darwin
+
+      - name: List output
+        run: ls -laR out/make || true
+
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-polish-desktop-mac-dmg
+          path: out/make/**/*.dmg
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-polish-desktop-mac-zip
+          path: out/make/zip/darwin/**/*.zip
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "### Mac build complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Download the DMG / ZIP artifacts from this run." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "The DMG is **unsigned**. On first launch:" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "1. Open the DMG, drag the app to Applications." >> $GITHUB_STEP_SUMMARY
+          echo "2. Right-click the app in Finder, choose **Open**, then click **Open** in the prompt." >> $GITHUB_STEP_SUMMARY
+          echo "3. (Or run \`xattr -d com.apple.quarantine /Applications/AI\\ Polish.app\` in Terminal first.)" >> $GITHUB_STEP_SUMMARY
