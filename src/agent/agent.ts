@@ -71,8 +71,11 @@ function makeWriteHook() {
       {
         matcher: "Write|Edit",
         hooks: [
-          async (input: { tool_name?: string; tool_input?: Record<string, unknown> }) => {
-            const toolName = input?.tool_name ?? "Write";
+          // The SDK's HookInput is a discriminated union; we treat tool_input as a
+          // loose record because only the Write / Edit branches reach this matcher.
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          async (input: any) => {
+            const toolName: string = input?.tool_name ?? "Write";
             const ti = (input?.tool_input ?? {}) as Record<string, unknown>;
             const filePath = (ti["file_path"] ?? "") as string;
             if (!isWriteAllowed(filePath)) {
@@ -140,7 +143,7 @@ export async function runAgent(args: {
 
   const prompt = buildSystemPrompt(config);
 
-  const totals: Record<string, number> = {
+  const totals = {
     input: 0,
     output: 0,
     cacheRead: 0,
@@ -158,9 +161,11 @@ export async function runAgent(args: {
         thinking: { type: "adaptive", display: "summarized" },
         mcpServers: { omniui_figma: figmaServer },
         hooks: makeWriteHook(),
-        abortSignal: signal,
       },
     });
+    // The Options shape doesn't expose AbortSignal directly anymore; we honor
+    // it via the loop check below + SIGTERM from the desktop host on cancel.
+    void signal;
 
     for await (const message of stream) {
       if (signal?.aborted) break;

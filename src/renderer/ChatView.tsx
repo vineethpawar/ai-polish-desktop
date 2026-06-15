@@ -72,7 +72,11 @@ export function ChatView({ ready, project, settings, onGoToProject, onGoToSettin
         return [...prev.slice(0, idx), next, ...prev.slice(idx + 1)];
       });
     });
-    return unsub;
+    // ipcRenderer.removeListener returns the ipc instance; React expects a
+    // cleanup that returns void, so wrap in an arrow that discards.
+    return () => {
+      unsub();
+    };
   }, []);
 
   useEffect(() => {
